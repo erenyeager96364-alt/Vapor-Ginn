@@ -1,0 +1,271 @@
+import { Announcement, Product, ProductFinish } from '../types/store';
+
+export const FINISHES: Record<'obsidian' | 'silver' | 'teal', ProductFinish> = {
+  obsidian: { id: 'obsidian', label: 'Obsidian Matte', swatchHex: '#181A20' },
+  silver: { id: 'silver', label: 'Anodized Silver', swatchHex: '#CBD5E1' },
+  teal: { id: 'teal', label: 'Vapor Teal', swatchHex: '#14B8A6' },
+};
+
+export const PRODUCTS: Product[] = [
+  {
+    id: 'vg-book-16',
+    name: 'VG-Book 16 Studio Laptop',
+    category: 'Laptops',
+    price: 1799,
+    shortDesc: '16" 120Hz OLED workstation in a milled aluminum unibody with 36GB memory.',
+    description:
+      'Built for compiling, 3D rendering, and high-framerate play without thermal throttling. Features a dual-vapor-chamber cooling array, 16-inch factory-calibrated 3.2K OLED panel, and dual Thunderbolt 5 ports.',
+    tag: 'New Release',
+    inStock: true,
+    illustrationKey: 'laptop-pro',
+    finishes: [FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Display', value: '16" 3.2K 120Hz OLED' },
+      { label: 'Memory / SSD', value: '36 GB / 1 TB NVMe' },
+      { label: 'Chassis', value: 'CNC Unibody Aluminum' },
+      { label: 'Battery', value: '99.9 Wh (16h)' },
+    ],
+  },
+  {
+    id: 'vg-book-air-14',
+    name: 'VG-Book Air 14 Ultrabook',
+    category: 'Laptops',
+    price: 1249,
+    shortDesc: '1.12kg magnesium-alloy laptop with matte anti-glare display and 18h battery.',
+    description:
+      'Featherweight mobility engineered with zero deck flex. Combines silent passive-first acoustics, tactile scissor-switch travel, and rapid 100W USB-C charging.',
+    inStock: true,
+    illustrationKey: 'laptop-pro',
+    finishes: [FINISHES.silver, FINISHES.obsidian, FINISHES.teal],
+    specs: [
+      { label: 'Display', value: '14" 2.8K Matte IPS' },
+      { label: 'Memory / SSD', value: '24 GB / 512 GB NVMe' },
+      { label: 'Weight', value: '1,120 g' },
+      { label: 'Thickness', value: '12.4 mm' },
+    ],
+  },
+  {
+    id: 'ginn-phone-1-pro',
+    name: 'Ginn Phone 1 Pro',
+    category: 'Phones',
+    price: 949,
+    shortDesc: 'Grade-5 titanium smartphone with 120Hz LTPO OLED and vapor-chamber cooling.',
+    description:
+      'Clean, bloat-free mobile hardware designed around sustained performance and low-light photography. Equipped with a 50MP 1-inch type main sensor, ultrasonic fingerprint reader, and 5,200mAh silicon-carbon battery.',
+    tag: 'New Release',
+    inStock: true,
+    illustrationKey: 'phone-flagship',
+    finishes: [FINISHES.obsidian, FINISHES.silver, FINISHES.teal],
+    specs: [
+      { label: 'Display', value: '6.7" 120Hz LTPO OLED' },
+      { label: 'Storage / RAM', value: '256 GB / 12 GB' },
+      { label: 'Frame', value: 'Grade-5 Titanium' },
+      { label: 'Battery', value: '5,200 mAh / 65W' },
+    ],
+  },
+  {
+    id: 'ginn-phone-1-lite',
+    name: 'Ginn Phone 1 Compact',
+    category: 'Phones',
+    price: 649,
+    shortDesc: 'Pocket-sized 6.2" anodized aluminum flagship with clean OS and dual-SIM 5G.',
+    description:
+      'One-handed ergonomics without sacrificing flagship display clarity or battery endurance. Features frosted glass rear protection, IP68 water resistance, and 5 years of guaranteed OS updates.',
+    inStock: true,
+    illustrationKey: 'phone-flagship',
+    finishes: [FINISHES.teal, FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Display', value: '6.2" 120Hz OLED' },
+      { label: 'Storage / RAM', value: '128 GB / 8 GB' },
+      { label: 'Weight', value: '164 g' },
+      { label: 'Protection', value: 'IP68 Sealed' },
+    ],
+  },
+  {
+    id: 'vg-75-he',
+    name: 'VG-75 Hall Effect Keyboard',
+    category: 'Keyboards',
+    price: 219,
+    shortDesc: 'CNC 6063 aluminum chassis with 0.1mm rapid-trigger magnetic switches.',
+    description:
+      'Engineered for competitive responsiveness and daily typing precision. Features per-key adjustable actuation from 0.1mm to 4.0mm, gasket-mounted FR4 plate, and an 8,000Hz polling USB-C controller.',
+    tag: 'Flagship',
+    inStock: true,
+    illustrationKey: 'keyboard-75',
+    finishes: [FINISHES.obsidian, FINISHES.silver, FINISHES.teal],
+    specs: [
+      { label: 'Actuation Range', value: '0.1mm – 4.0mm' },
+      { label: 'Polling Rate', value: '8,000 Hz' },
+      { label: 'Chassis Material', value: '6063 CNC Aluminum' },
+      { label: 'Weight', value: '1,420 g' },
+    ],
+  },
+  {
+    id: 'aeris-pro-mouse',
+    name: 'Aeris Magnesium Wireless Mouse',
+    category: 'Mice',
+    price: 149,
+    shortDesc: '43g pierced magnesium-alloy shell with 30,000 DPI optical sensor.',
+    description:
+      'Ultra-rigid magnesium exoskeleton eliminates shell flex while keeping total mass at 43 grams. Paired with optical micro-switches rated for 90 million clicks and a low-latency 4K wireless receiver.',
+    inStock: true,
+    illustrationKey: 'mouse-magnesium',
+    finishes: [FINISHES.obsidian, FINISHES.silver, FINISHES.teal],
+    specs: [
+      { label: 'Mass', value: '43 g' },
+      { label: 'Sensor', value: '30,000 DPI Optical' },
+      { label: 'Wireless Rate', value: '4,000 Hz' },
+      { label: 'Battery Life', value: '75 Hours' },
+    ],
+  },
+  {
+    id: 'vesper-planar',
+    name: 'Vesper Planar Studio Headset',
+    category: 'Audio',
+    price: 279,
+    shortDesc: '90mm planar magnetic drivers with dual-wireless lossless audio.',
+    description:
+      'Reference-grade spatial imaging built on custom 90mm planar transducers. Supports simultaneous 2.4GHz lossless wireless and Bluetooth 5.3 with a detachable broadcast boom microphone.',
+    inStock: true,
+    illustrationKey: 'headset-planar',
+    finishes: [FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Drivers', value: '90mm Planar Magnetic' },
+      { label: 'Frequency Response', value: '10 Hz – 50 kHz' },
+      { label: 'Connectivity', value: '2.4GHz / BT 5.3 / USB-C' },
+      { label: 'Weight', value: '315 g' },
+    ],
+  },
+  {
+    id: 'lumen-27-oled',
+    name: 'Lumen 27" 4K OLED Display',
+    category: 'Displays',
+    price: 899,
+    shortDesc: '240Hz tandem OLED panel with anti-reflective matte glass coating.',
+    description:
+      'Calibrated at the factory to Delta-E < 1 for studio work and 0.03ms pixel response for high-frame-rate gaming. Includes a solid machined aluminum stand and single-cable 96W USB-C power delivery.',
+    tag: 'Limited Run',
+    inStock: true,
+    illustrationKey: 'monitor-oled',
+    finishes: [FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Resolution', value: '3840 × 2160 (4K)' },
+      { label: 'Refresh Rate', value: '240 Hz' },
+      { label: 'Response Time', value: '0.03 ms GtG' },
+      { label: 'USB-C Delivery', value: '96 W PD' },
+    ],
+  },
+  {
+    id: 'ginn-dac-one',
+    name: 'Ginn Desktop DAC & Amp',
+    category: 'Audio',
+    price: 189,
+    shortDesc: 'Balanced 4.4mm desktop amplifier with machined stepped volume wheel.',
+    description:
+      'Clean dual-mono amplification delivering up to 2.4W into 32 ohms with a vanishingly low noise floor. Precision optical rotary encoder provides tactile volume control at your fingertips.',
+    inStock: true,
+    illustrationKey: 'dac-amp',
+    finishes: [FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Output Power', value: '2,400 mW @ 32Ω' },
+      { label: 'Dynamic Range', value: '128 dB SNR' },
+      { label: 'Outputs', value: '4.4mm Bal / 6.35mm SE' },
+      { label: 'Dimensions', value: '132 × 98 × 32 mm' },
+    ],
+  },
+  {
+    id: 'monodock-tb5',
+    name: 'MonoDock Thunderbolt 5 Hub',
+    category: 'Accessories',
+    price: 249,
+    shortDesc: '120Gbps bandwidth expansion hub with dual 6K display output.',
+    description:
+      'One anodized aluminum bar that unifies your entire workstation. Delivers 140W upstream host charging, 2.5GbE networking, UHS-II SD reader, and four Thunderbolt 5 downstream ports.',
+    inStock: true,
+    illustrationKey: 'dock-tb5',
+    finishes: [FINISHES.silver, FINISHES.obsidian],
+    specs: [
+      { label: 'Bandwidth', value: '120 Gbps' },
+      { label: 'Host Charging', value: '140 W PD 3.1' },
+      { label: 'Ethernet', value: '2.5 GbE RJ45' },
+      { label: 'Ports', value: '11 Total Ports' },
+    ],
+  },
+  {
+    id: 'vg-65-compact',
+    name: 'VG-65 Low-Profile Mechanical',
+    category: 'Keyboards',
+    price: 169,
+    shortDesc: 'Ultra-thin 65% wireless mechanical board with PBT keycaps.',
+    description:
+      'Designed for clean minimalist desks and mobile setups. Combines tactile POM low-profile switches, silicone acoustic dampening, and tri-mode wireless pairing across three devices.',
+    inStock: true,
+    illustrationKey: 'keyboard-65',
+    finishes: [FINISHES.silver, FINISHES.obsidian, FINISHES.teal],
+    specs: [
+      { label: 'Layout', value: '65% (68 Keys)' },
+      { label: 'Front Height', value: '13.5 mm' },
+      { label: 'Battery', value: '4,000 mAh' },
+      { label: 'Weight', value: '680 g' },
+    ],
+  },
+  {
+    id: 'kinetix-condenser',
+    name: 'Kinetix USB-C Cardioid Mic',
+    category: 'Audio',
+    price: 129,
+    shortDesc: '24-bit/192kHz studio vocal capsule with zero-latency monitoring.',
+    description:
+      'Broadcast clarity without an external XLR interface. Features an integrated internal shock mount, capacitive mute ring on top, and hardware high-pass filter switch.',
+    inStock: true,
+    illustrationKey: 'mic-studio',
+    finishes: [FINISHES.obsidian, FINISHES.silver],
+    specs: [
+      { label: 'Sample Rate', value: '24-bit / 192 kHz' },
+      { label: 'Polar Pattern', value: 'Supercardioid' },
+      { label: 'Connection', value: 'USB-C Direct' },
+      { label: 'Weight', value: '410 g' },
+    ],
+  },
+  {
+    id: 'glide-glass-pad',
+    name: 'Slate Micro-Etched Desk Mat',
+    category: 'Accessories',
+    price: 69,
+    shortDesc: 'Aluminosilicate micro-textured surface with full-base silicone grip.',
+    description:
+      'Engineered for effortless micro-adjustments and zero static friction degradation over time. Beveled 2.5D edges provide comfortable forearm support during extended sessions.',
+    inStock: true,
+    illustrationKey: 'deskmat-alu',
+    finishes: [FINISHES.obsidian, FINISHES.silver, FINISHES.teal],
+    specs: [
+      { label: 'Dimensions', value: '490 × 420 × 3.2 mm' },
+      { label: 'Surface', value: 'Micro-Etched Glass' },
+      { label: 'Edge Profile', value: '2.5D CNC Bevel' },
+      { label: 'Base', value: 'Molded Silicone' },
+    ],
+  },
+];
+
+export const DEFAULT_ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'ann-laptop-phone-launch',
+    title: 'Introducing VG-Book Laptops & Ginn Phone 1',
+    message:
+      'Our first mobile compute and workstation lineup is now in stock and shipping with complimentary express delivery.',
+    label: 'Product Launch',
+    date: 'Dec 1, 2026',
+    pinned: true,
+    active: true,
+  },
+  {
+    id: 'ann-holiday-dispatch',
+    title: '24-Hour Express Dispatch Schedule',
+    message:
+      'All in-stock hardware orders over $150 qualify for free priority air shipping through December.',
+    label: 'Shipping Update',
+    date: 'Nov 24, 2026',
+    pinned: false,
+    active: true,
+  },
+];

@@ -1,0 +1,6 @@
+{
+  "name": "Vapor Ginn",
+  "description": "Precision gaming peripherals and desktop tech hardware storefront by Vapor Ginn.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
