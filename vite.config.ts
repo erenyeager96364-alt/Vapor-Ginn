@@ -6,8 +6,51 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const isHmrDisabled = process.env.DISABLE_HMR === 'true';
+
   return {
     plugins: [
+      {
+        name: 'pwa-dev-hmr-guard',
+        apply: 'serve',
+        enforce: 'pre',
+        configureServer(server) {
+          if (!isHmrDisabled) return;
+          server.middlewares.use((req, res, next) => {
+            const url = req.url?.split('?')[0] ?? '';
+            if (url === '/@vite-plugin-pwa/pwa-entry-point-loaded') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-store');
+              res.end('export default function registerDevSW() {}\n');
+              return;
+            }
+            if (url === '/dev-sw.js') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-store');
+              res.end(
+                [
+                  'self.addEventListener("install", () => { self.skipWaiting(); });',
+                  'self.addEventListener("activate", (event) => {',
+                  '  event.waitUntil((async () => {',
+                  '    try {',
+                  '      const keys = await caches.keys();',
+                  '      await Promise.all(keys.map((k) => caches.delete(k)));',
+                  '      await self.registration.unregister();',
+                  '      const clients = await self.clients.matchAll({ type: "window" });',
+                  '      clients.forEach((c) => { if ("navigate" in c) c.navigate(c.url); });',
+                  '    } catch {}',
+                  '  })());',
+                  '});',
+                ].join('\n')
+              );
+              return;
+            }
+            next();
+          });
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
@@ -27,6 +70,8 @@ export default defineConfig(() => {
           theme_color: '#0B0D11',
           background_color: '#0B0D11',
           display: 'standalone',
+          display_override: ['standalone', 'fullscreen'],
+          prefer_related_applications: false,
           orientation: 'portrait-primary',
           start_url: '/',
           scope: '/',

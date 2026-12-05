@@ -22,6 +22,7 @@ import {
   SUPPORT_COPY,
 } from '../firebase';
 import { AccentPresetId, SupportMessage, SupportThread } from '../types/store';
+import { soundEngine } from '../utils/soundEngine';
 
 interface CustomerSupportDrawerProps {
   isOpen: boolean;
@@ -140,6 +141,7 @@ export const CustomerSupportDrawer: React.FC<CustomerSupportDrawerProps> = ({
     const trimmed = draft.trim();
     if (!trimmed) return;
 
+    soundEngine.playMessageSent();
     setDraft('');
     setIsSendingMsg(true);
     const includeAutoReply = shouldSendAutoSyncReply(messages);
@@ -185,6 +187,7 @@ export const CustomerSupportDrawer: React.FC<CustomerSupportDrawerProps> = ({
       });
       await markThreadEmailAlertSent(user.uid);
       setEmailPrompt((prev) => (prev ? { ...prev, status: 'sent' } : null));
+      soundEngine.playSuccess();
       onNotifyToast?.(`Support alert sent to ${SUPPORT_ALERT_EMAIL}`);
     } catch (err) {
       const msg =

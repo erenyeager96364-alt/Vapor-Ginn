@@ -275,6 +275,71 @@
         }
       },
       "required": ["id", "threadId", "senderRole", "senderName", "text", "createdAt"]
+    },
+    "PresentationDeck": {
+      "title": "PresentationDeck",
+      "description": "PowerPoint / keynote presentation deck posted by the store owner for customers to view.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["obsidian-teal", "arctic-light", "midnight-violet", "carbon-slate"]
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "sourceFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "slides": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "category",
+        "authorName",
+        "theme",
+        "published",
+        "featured",
+        "publishedAt",
+        "slides",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -293,6 +358,10 @@
     "/announcements/{announcementId}": {
       "schema": { "$ref": "#/entities/AnnouncementItem" },
       "description": "Company announcements publicly readable when active; writable only by verified store admin."
+    },
+    "/presentations/{presentationId}": {
+      "schema": { "$ref": "#/entities/PresentationDeck" },
+      "description": "Owner-published presentation decks publicly readable when published; writable only by verified store admin."
     },
     "/supportThreads/{threadId}": {
       "schema": { "$ref": "#/entities/SupportThread" },

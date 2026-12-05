@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -36,15 +36,6 @@ export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  useEffect(() => {
-    if (!isOpen || !onBackToWebsite) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBackToWebsite();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onBackToWebsite]);
 
   if (!isOpen) return null;
 
@@ -159,8 +150,7 @@ export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.22 }}
-      onClick={() => onBackToWebsite?.()}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0B0D11]/85 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#0B0D11] overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-auth-title"
@@ -176,7 +166,6 @@ export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-        onClick={(e) => e.stopPropagation()}
         className="relative z-10 w-full max-w-md lg:max-w-4xl bg-white dark:bg-[#14171F] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden lg:grid lg:grid-cols-12 my-auto"
       >
         {/* Desktop Portrait Showcase Panel matching 9:16 ambient circuit video */}

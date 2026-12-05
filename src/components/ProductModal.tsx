@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FINISHES } from '../data/products';
 import { ACCENT_PRESETS } from '../data/storeConfig';
 import { AccentPresetId, Product, ProductFinish } from '../types/store';
+import { soundEngine } from '../utils/soundEngine';
 import { ProductIllustration } from './ProductIllustration';
 
 interface ProductModalProps {
@@ -181,7 +182,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           <button
                             key={finish.id}
                             type="button"
-                            onClick={() => setSelectedFinish(finish)}
+                            onClick={() => {
+                              soundEngine.playTap();
+                              setSelectedFinish(finish);
+                            }}
                             className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 ${accent.ringClass} ${
                               isSelected
                                 ? 'border-[#0B0D11] dark:border-white bg-slate-50 dark:bg-slate-800 text-[#0B0D11] dark:text-white'
@@ -206,7 +210,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <button
                       type="button"
                       aria-label="Decrease quantity"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setQuantity((q) => Math.max(1, q - 1));
+                      }}
                       className="p-2.5 text-slate-600 dark:text-slate-300 hover:text-[#0B0D11] dark:hover:text-white cursor-pointer rounded-l-lg"
                     >
                       <Minus className="w-4 h-4" />
@@ -217,7 +224,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <button
                       type="button"
                       aria-label="Increase quantity"
-                      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                      onClick={() => {
+                        soundEngine.playTap();
+                        setQuantity((q) => Math.min(10, q + 1));
+                      }}
                       className="p-2.5 text-slate-600 dark:text-slate-300 hover:text-[#0B0D11] dark:hover:text-white cursor-pointer rounded-r-lg"
                     >
                       <Plus className="w-4 h-4" />

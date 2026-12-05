@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -24,10 +25,15 @@ import {
   Timestamp,
   Unsubscribe,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { DEFAULT_PRESENTATIONS } from './data/presentations';
 import {
   OrderReceipt,
+  PresentationDeck,
+  PresentationSlide,
+  PresentationThemeId,
   SupportMessage,
   SupportSenderRole,
   SupportThread,
@@ -1046,3 +1052,257 @@ export async function updateSupportThreadStatus(params: {
     }
   }
 }
+
+// --- PowerPoint / Keynote Presentations Hybrid Persistence ---
+
+export const PRESENTATIONS_LOCAL_KEY = 'vg_store_presentations_v1';
+const DELETED_PRESENTATIONS_KEY = 'vg_deleted_presentation_ids_v1';
+
+export function readLocalPresentations(): PresentationDeck[] {
+  try {
+    const raw = localStorage.getItem(PRESENTATIONS_LOCAL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PresentationDeck[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Fallback to defaults
+  }
+  return DEFAULT_PRESENTATIONS;
+}
+
+export function writeLocalPresentations(decks: PresentationDeck[]): void {
+  try {
+    localStorage.setItem(PRESENTATIONS_LOCAL_KEY, JSON.stringify(decks));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+export function readDeletedPresentationIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_PRESENTATIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordDeletedPresentationId(id: string): void {
+  try {
+    const next = Array.from(new Set([...readDeletedPresentationIds(), id]));
+    localStorage.setItem(DELETED_PRESENTATIONS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearDeletedPresentationIds(): void {
+  try {
+    localStorage.removeItem(DELETED_PRESENTATIONS_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+function sanitizeSlideForStorage(slide: PresentationSlide, idx: number): PresentationSlide {
+  return {
+    id: sanitizeFirestoreId(slide.id || `slide_${idx + 1}`),
+    layout: slide.layout,
+    eyebrow: (slide.eyebrow || '').trim().slice(0, 80),
+    title: (slide.title || `Slide ${idx + 1}`).trim().slice(0, 160),
+    body: (slide.body || '').trim().slice(0, 600),
+    bullets: (slide.bullets || [])
+      .map((b) => b.trim().slice(0, 240))
+      .filter(Boolean)
+      .slice(0, 8),
+    metrics: (slide.metrics || [])
+      .filter((m) => m.label.trim() || m.value.trim())
+      .map((m) => ({
+        label: m.label.trim().slice(0, 60),
+        value: m.value.trim().slice(0, 40),
+      }))
+      .slice(0, 6),
+    ...(slide.imageUrl ? { imageUrl: slide.imageUrl } : {}),
+    ...(slide.speakerNotes ? { speakerNotes: slide.speakerNotes.trim().slice(0, 600) } : {}),
+  };
+}
+
+export function sanitizePresentationDeck(deck: PresentationDeck): PresentationDeck {
+  const validThemes: PresentationThemeId[] = [
+    'obsidian-teal',
+    'arctic-light',
+    'midnight-violet',
+    'carbon-slate',
+  ];
+  const theme = validThemes.includes(deck.theme) ? deck.theme : 'obsidian-teal';
+  const slides = (deck.slides || []).slice(0, 40).map(sanitizeSlideForStorage);
+
+  return {
+    id: sanitizeFirestoreId(deck.id),
+    title: (deck.title || 'Untitled Presentation').trim().slice(0, 160),
+    subtitle: (deck.subtitle || '').trim().slice(0, 300),
+    category: (deck.category || 'Keynote Deck').trim().slice(0, 60),
+    authorName: (deck.authorName || 'Vapor Ginn Team').trim().slice(0, 120),
+    theme,
+    published: Boolean(deck.published),
+    featured: Boolean(deck.featured),
+    ...(deck.sourceFileName
+      ? { sourceFileName: deck.sourceFileName.trim().slice(0, 200) }
+      : {}),
+    publishedAt: (deck.publishedAt || '2026').trim().slice(0, 40),
+    updatedAtIso: deck.updatedAtIso || new Date().toISOString(),
+    slides:
+      slides.length > 0
+        ? slides
+        : [
+            {
+              id: 'slide_1',
+              layout: 'title-cover',
+              eyebrow: 'Presentation',
+              title: (deck.title || 'Presentation').slice(0, 140),
+              body: '',
+              bullets: [],
+              metrics: [],
+            },
+          ],
+  };
+}
+
+export function subscribePresentations(
+  user: User | null,
+  onUpdate: (decks: PresentationDeck[]) => void
+): Unsubscribe {
+  const emitMerged = (remoteDecks: PresentationDeck[]) => {
+    const localDecks = readLocalPresentations();
+    const deletedIds = new Set(readDeletedPresentationIds());
+    const map = new Map<string, PresentationDeck>();
+
+    for (const ld of localDecks) {
+      if (!deletedIds.has(ld.id)) {
+        map.set(ld.id, ld);
+      }
+    }
+    for (const rd of remoteDecks) {
+      if (!deletedIds.has(rd.id)) {
+        const localMatch = map.get(rd.id);
+        if (!localMatch || rd.updatedAtIso >= localMatch.updatedAtIso) {
+          map.set(rd.id, rd);
+        }
+      }
+    }
+
+    const merged = Array.from(map.values()).sort((a, b) => {
+      if (a.featured !== b.featured) return a.featured ? -1 : 1;
+      return b.updatedAtIso.localeCompare(a.updatedAtIso);
+    });
+    onUpdate(merged);
+  };
+
+  emitMerged([]);
+
+  if (!user) {
+    return () => {};
+  }
+
+  const isAdminUser = isVerifiedPrimaryAdmin(user);
+  const q = isAdminUser
+    ? query(collection(db, 'presentations'), orderBy('updatedAt', 'desc'), limit(25))
+    : query(
+        collection(db, 'presentations'),
+        where('published', '==', true),
+        limit(25)
+      );
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const remote: PresentationDeck[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return sanitizePresentationDeck({
+          id: docSnap.id,
+          title: String(d.title ?? 'Presentation'),
+          subtitle: String(d.subtitle ?? ''),
+          category: String(d.category ?? 'Keynote Deck'),
+          authorName: String(d.authorName ?? 'Vapor Ginn Team'),
+          theme: (d.theme as PresentationThemeId) ?? 'obsidian-teal',
+          published: Boolean(d.published),
+          featured: Boolean(d.featured),
+          sourceFileName:
+            typeof d.sourceFileName === 'string' ? d.sourceFileName : undefined,
+          publishedAt: String(d.publishedAt ?? '2026'),
+          updatedAtIso: toIsoString(d.updatedAt),
+          slides: Array.isArray(d.slides)
+            ? (d.slides as PresentationSlide[])
+            : [],
+        });
+      });
+      emitMerged(remote);
+    },
+    () => {
+      emitMerged([]);
+    }
+  );
+}
+
+export async function savePresentationToFirestore(
+  deck: PresentationDeck,
+  user: User | null
+): Promise<{ syncedToCloud: boolean; warning?: string }> {
+  const sanitized = sanitizePresentationDeck(deck);
+
+  if (!isVerifiedPrimaryAdmin(user)) {
+    return { syncedToCloud: false };
+  }
+
+  const payload = {
+    id: sanitized.id,
+    title: sanitized.title,
+    subtitle: sanitized.subtitle,
+    category: sanitized.category,
+    authorName: sanitized.authorName,
+    theme: sanitized.theme,
+    published: sanitized.published,
+    featured: sanitized.featured,
+    ...(sanitized.sourceFileName ? { sourceFileName: sanitized.sourceFileName } : {}),
+    publishedAt: sanitized.publishedAt,
+    slides: sanitized.slides,
+    updatedAt: serverTimestamp(),
+  };
+
+  const approxBytes = new Blob([JSON.stringify(payload)]).size;
+  if (approxBytes > 850_000) {
+    return {
+      syncedToCloud: false,
+      warning: 'Deck saved locally. Reduce image count or resolution to sync above cloud size limit.',
+    };
+  }
+
+  try {
+    await setDoc(doc(db, 'presentations', sanitized.id), payload);
+    return { syncedToCloud: true };
+  } catch (error) {
+    console.warn('Presentation Firestore write warning:', error);
+    return {
+      syncedToCloud: false,
+      warning: 'Saved locally on this device (cloud sync skipped).',
+    };
+  }
+}
+
+export async function deletePresentationFromFirestore(
+  deckId: string,
+  user: User | null
+): Promise<void> {
+  const safeId = sanitizeFirestoreId(deckId);
+  recordDeletedPresentationId(safeId);
+  if (!isVerifiedPrimaryAdmin(user)) return;
+  try {
+    await deleteDoc(doc(db, 'presentations', safeId));
+  } catch (error) {
+    console.warn('Presentation Firestore delete warning:', error);
+  }
+}
+

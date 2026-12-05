@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { INTRO_TO_BG_VIDEO_SRC } from './AmbientVideoLayer';
+import { soundEngine } from '../utils/soundEngine';
 
 interface LogoIntroSplashProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const LogoIntroSplash: React.FC<LogoIntroSplashProps> = ({
   const finish = () => {
     if (completedRef.current) return;
     completedRef.current = true;
+    soundEngine.playBootReveal();
     onComplete();
   };
 

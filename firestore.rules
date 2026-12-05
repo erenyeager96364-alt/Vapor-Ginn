@@ -102,6 +102,29 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPresentation(data, presentationId) {
+      return data.keys().hasAll([
+        'id', 'title', 'subtitle', 'category', 'authorName', 'theme',
+        'published', 'featured', 'publishedAt', 'slides', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+        'id', 'title', 'subtitle', 'category', 'authorName', 'theme',
+        'published', 'featured', 'sourceFileName', 'publishedAt', 'slides', 'updatedAt'
+      ])
+        && data.id is string && data.id == presentationId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subtitle is string && data.subtitle.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.theme in ['obsidian-teal', 'arctic-light', 'midnight-violet', 'carbon-slate']
+        && data.published is bool
+        && data.featured is bool
+        && (!('sourceFileName' in data) || (data.sourceFileName is string && data.sourceFileName.size() <= 200))
+        && data.publishedAt is string && data.publishedAt.size() >= 1 && data.publishedAt.size() <= 40
+        && data.slides is list && data.slides.size() >= 1 && data.slides.size() <= 40 && data.slides[0] is map
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSupportThread(data, threadId) {
       return data.keys().hasAll([
         'id', 'customerUid', 'customerName', 'customerEmail', 'status',
@@ -218,6 +241,26 @@ service cloud.firestore {
           'title', 'message', 'label', 'date', 'pinned', 'active', 'updatedAt'
         ]);
       allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Owner-published PowerPoint / Keynote presentations
+    match /presentations/{presentationId} {
+      allow get: if isValidId(presentationId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(presentationId)
+        && isAdmin()
+        && isValidPresentation(incoming(), presentationId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(presentationId)
+        && isAdmin()
+        && isValidPresentation(incoming(), presentationId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'category', 'authorName', 'theme',
+          'published', 'featured', 'sourceFileName', 'publishedAt', 'slides', 'updatedAt'
+        ]);
+      allow delete: if isValidId(presentationId) && isAdmin();
     }
 
     // Customer support threads (isolated to owning customer or verified admin)

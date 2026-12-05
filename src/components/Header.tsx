@@ -1,6 +1,6 @@
 import React from 'react';
 import { User as FirebaseUser } from 'firebase/auth';
-import { Headset, MessageSquareText, ShoppingBag, User as UserIcon } from 'lucide-react';
+import { Headset, MessageSquareText, ShoppingBag, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ACCENT_PRESETS } from '../data/storeConfig';
 import { AccentPresetId } from '../types/store';
@@ -12,6 +12,8 @@ interface HeaderProps {
   currentUser: FirebaseUser | null;
   isOwnerMode: boolean;
   unreadSupportCount?: number;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   onOpenCart: () => void;
   onOpenAccount: () => void;
   onOpenSupport: () => void;
@@ -26,6 +28,8 @@ export const Header: React.FC<HeaderProps> = ({
   currentUser,
   isOwnerMode,
   unreadSupportCount = 0,
+  soundEnabled,
+  onToggleSound,
   onOpenCart,
   onOpenAccount,
   onOpenSupport,
@@ -57,16 +61,22 @@ export const Header: React.FC<HeaderProps> = ({
           className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300"
         >
           <a
+            href="#new-phones"
+            className="hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors whitespace-nowrap shrink-0"
+          >
+            New Phones
+          </a>
+          <a
             href="#catalog"
             className="hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors whitespace-nowrap shrink-0"
           >
             Catalog
           </a>
           <a
-            href="#flagship"
+            href="#presentations"
             className="hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors whitespace-nowrap shrink-0"
           >
-            Flagship
+            Presentations
           </a>
           <a
             href="#engineering"
@@ -91,8 +101,24 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </nav>
 
-        {/* Zone 3: Support / Customer Messages, Account & Bag actions */}
+        {/* Zone 3: Sound, Support / Customer Messages, Account & Bag actions */}
         <div className="flex items-center gap-2 shrink-0">
+          <motion.button
+            whileTap={{ scale: 0.94 }}
+            type="button"
+            onClick={onToggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Mute app sounds' : 'Enable app sounds'}
+            title={soundEnabled ? 'App Sounds: On' : 'App Sounds: Muted'}
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-[#0B0D11] dark:text-white hover:bg-slate-100 dark:hover:bg-white/12 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${accent.ringClass}`}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-4 h-4 text-[#0D9488] dark:text-[#2CF6DC]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="w-4 h-4 text-slate-400" aria-hidden="true" />
+            )}
+          </motion.button>
+
           {isOwnerMode ? (
             <motion.button
               whileTap={{ scale: 0.95 }}

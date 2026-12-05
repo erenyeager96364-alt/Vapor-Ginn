@@ -97,21 +97,21 @@ export const PWAInstallButton: React.FC = () => {
               <div className="mt-5 space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B0D11] border border-slate-200 dark:border-slate-800">
                   <p className="font-semibold text-[#0B0D11] dark:text-white mb-1">
-                    Option 1: Direct Android Install (WebAPK)
+                    Option 1: Direct Android Install (No Address Bar)
                   </p>
                   <p>
-                    Open the live app link in <strong>Chrome on Android</strong> outside the preview frame, tap the menu, and choose{' '}
-                    <strong>Install App</strong> to install it directly to your home screen with offline support.
+                    Open the live URL directly in <strong>Chrome on Android</strong> while online, tap the <strong>⋮</strong> menu, and choose{' '}
+                    <strong>Add to Home screen → Install app</strong> (not &ldquo;Create shortcut&rdquo;) to launch in standalone mode with no address bar.
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B0D11] border border-slate-200 dark:border-slate-800">
                   <p className="font-semibold text-[#0B0D11] dark:text-white mb-1">
-                    Option 2: Export an APK File
+                    Option 2: Export an APK File (PWABuilder)
                   </p>
                   <p>
-                    Copy your live app URL into <strong>PWABuilder</strong> (pwabuilder.com) to package and download a signed Android{' '}
-                    <code>.apk</code> using the Web App Manifest already built into this app.
+                    Package your live URL with <strong>PWABuilder</strong> (pwabuilder.com) and upload its generated{' '}
+                    <code>assetlinks.json</code> to <code>/.well-known/assetlinks.json</code> on your host so Android hides the Custom Tab URL bar.
                   </p>
                 </div>
               </div>

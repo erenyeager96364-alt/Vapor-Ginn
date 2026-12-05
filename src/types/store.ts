@@ -117,3 +117,49 @@ export interface SupportThread {
   updatedAtIso: string;
   messages: SupportMessage[];
 }
+
+export type PresentationSlideLayout =
+  | 'title-cover'
+  | 'split-showcase'
+  | 'metrics-grid'
+  | 'bullet-agenda'
+  | 'image-full';
+
+export type PresentationThemeId =
+  | 'obsidian-teal'
+  | 'arctic-light'
+  | 'midnight-violet'
+  | 'carbon-slate';
+
+export interface PresentationMetric {
+  label: string;
+  value: string;
+}
+
+export interface PresentationSlide {
+  id: string;
+  layout: PresentationSlideLayout;
+  eyebrow: string;
+  title: string;
+  body: string;
+  bullets: string[];
+  metrics: PresentationMetric[];
+  imageUrl?: string;
+  speakerNotes?: string;
+}
+
+export interface PresentationDeck {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  authorName: string;
+  theme: PresentationThemeId;
+  published: boolean;
+  featured: boolean;
+  sourceFileName?: string;
+  publishedAt: string;
+  updatedAtIso: string;
+  slides: PresentationSlide[];
+}
+

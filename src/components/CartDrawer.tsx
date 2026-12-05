@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, Minus, Plus, Trash2, CheckCircle2, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { CartItem, FinishId, OrderReceipt } from '../types/store';
+import { soundEngine } from '../utils/soundEngine';
 import { ProductIllustration } from './ProductIllustration';
 
 interface CartDrawerProps {
@@ -170,6 +171,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  soundEngine.playTap();
                   setErrorMsg('');
                   setStep('cart');
                 }}
@@ -357,7 +359,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setStep('checkout')}
+                  onClick={() => {
+                    soundEngine.playTap();
+                    setStep('checkout');
+                  }}
                   className="w-full py-3 px-4 text-sm font-medium text-white bg-[#0B0D11] dark:bg-white dark:text-[#0B0D11] hover:bg-slate-800 dark:hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                 >
                   Proceed to Checkout
@@ -455,7 +460,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setPaymentMethod('card')}
+                    onClick={() => {
+                      soundEngine.playTap();
+                      setPaymentMethod('card');
+                    }}
                     className={`py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                       paymentMethod === 'card'
                         ? 'border-[#0B0D11] dark:border-white bg-slate-50 dark:bg-slate-800 text-[#0B0D11] dark:text-white'
@@ -466,7 +474,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPaymentMethod('cod')}
+                    onClick={() => {
+                      soundEngine.playTap();
+                      setPaymentMethod('cod');
+                    }}
                     className={`py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                       paymentMethod === 'cod'
                         ? 'border-[#0B0D11] dark:border-white bg-slate-50 dark:bg-slate-800 text-[#0B0D11] dark:text-white'
