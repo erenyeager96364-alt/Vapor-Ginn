@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { motion } from 'motion/react';
+import { FINISHES } from '../data/products';
 import { ACCENT_PRESETS } from '../data/storeConfig';
 import { AccentPresetId, Product, ProductFinish } from '../types/store';
 import { ProductIllustration } from './ProductIllustration';
 
 interface ProductCardProps {
   product: Product;
+  index?: number;
   accentPreset: AccentPresetId;
   isOwnerMode: boolean;
   onInspect: (product: Product) => void;
@@ -16,6 +19,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
+  index = 0,
   accentPreset,
   isOwnerMode,
   onInspect,
@@ -24,37 +28,44 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onDeleteProduct,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const defaultFinish = product.finishes[0];
+  const defaultFinish = product.finishes[0] ?? FINISHES.obsidian;
   const accent = ACCENT_PRESETS[accentPreset];
 
   return (
-    <article className="group flex flex-col bg-white dark:bg-[#14171F] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 18, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{
+        duration: 0.32,
+        delay: Math.min(index * 0.05, 0.3),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      whileHover={{ y: -4 }}
+      className="group flex flex-col bg-white/95 dark:bg-[#0A0F18]/72 dark:backdrop-blur-md border border-slate-200 dark:border-white/12 hover:dark:border-[#2CF6DC]/50 rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg hover:dark:shadow-[0_12px_36px_-12px_rgba(44,246,220,0.22)]"
+    >
       {/* Studio Image Area */}
       <button
         type="button"
         onClick={() => onInspect(product)}
-        className={`relative aspect-[4/3] w-full bg-[#F4F5F7] dark:bg-[#0B0D11] p-6 flex items-center justify-center text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${accent.ringClass}`}
+        className={`relative aspect-[4/5] w-full ${
+          product.customImageUrl ? 'bg-[#070B12]/90 p-2' : 'bg-[#F4F5F7] dark:bg-[#070B12]/80 p-6'
+        } flex items-center justify-center text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${accent.ringClass} overflow-hidden`}
         aria-label={`Inspect ${product.name}`}
       >
-        {product.tag && (
-          <span
-            className={`absolute top-3.5 left-4 text-[11px] font-medium uppercase tracking-wider ${accent.textClass} ${accent.darkTextClass}`}
-          >
-            {product.tag}
-          </span>
-        )}
         {product.customImageUrl ? (
           <img
             src={product.customImageUrl}
             alt={product.name}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+            className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.035]"
           />
         ) : (
           <ProductIllustration
             illustrationKey={product.illustrationKey}
             finish={defaultFinish.id}
-            className="w-full h-full transition-transform duration-200 group-hover:scale-[1.03]"
+            className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04]"
           />
         )}
       </button>
@@ -64,6 +75,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {product.category}
+            {product.tag && (
+              <>
+                <span className="mx-1.5" aria-hidden="true">
+                  ·
+                </span>
+                <span className={`${accent.textClass} ${accent.darkTextClass}`}>
+                  {product.tag}
+                </span>
+              </>
+            )}
           </p>
           <button
             type="button"
@@ -81,20 +102,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Baseline-Aligned Price & Actions */}
         <div className="space-y-3">
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-            <span className="font-mono tabular-nums text-[15px] font-medium text-[#0B0D11] dark:text-white">
+          <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
+            <span className="font-mono tabular-nums text-[15px] font-medium text-[#0B0D11] dark:text-[#2CF6DC]">
               ${product.price.toLocaleString()}
             </span>
 
             {!isOwnerMode ? (
-              <button
+              <motion.button
+                whileTap={{ scale: 0.95 }}
                 type="button"
                 onClick={() => onQuickAdd(product, defaultFinish)}
                 disabled={!product.inStock}
-                className={`px-3.5 py-2 text-xs font-medium text-[#0B0D11] dark:text-white bg-slate-100 dark:bg-slate-800 hover:bg-[#0B0D11] hover:text-white dark:hover:bg-white dark:hover:text-[#0B0D11] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 ${accent.ringClass}`}
+                className={`px-3.5 py-2 text-xs font-medium text-[#0B0D11] dark:text-white bg-slate-100 dark:bg-white/10 hover:bg-[#0B0D11] hover:text-white dark:hover:bg-[#2CF6DC] dark:hover:text-[#0B0D11] border border-transparent dark:border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 ${accent.ringClass}`}
               >
                 {product.inStock ? 'Add to Bag' : 'Out of Stock'}
-              </button>
+              </motion.button>
             ) : !confirmDelete ? (
               <div className="flex items-center gap-1.5">
                 <button
@@ -136,6 +158,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 };

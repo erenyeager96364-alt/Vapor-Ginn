@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { X, RotateCcw } from 'lucide-react';
 import { ACCENT_PRESETS } from '../data/storeConfig';
 import { AccentPresetId, Product, StoreConfig } from '../types/store';
@@ -9,7 +9,7 @@ interface OwnerCustomizeDrawerProps {
   products: Product[];
   onClose: () => void;
   onUpdateConfig: (next: StoreConfig) => void;
-  onResetAll: () => void;
+  onRequestReset: () => void;
 }
 
 export const OwnerCustomizeDrawer: React.FC<OwnerCustomizeDrawerProps> = ({
@@ -18,13 +18,8 @@ export const OwnerCustomizeDrawer: React.FC<OwnerCustomizeDrawerProps> = ({
   products,
   onClose,
   onUpdateConfig,
-  onResetAll,
+  onRequestReset,
 }) => {
-  const [confirmReset, setConfirmReset] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) setConfirmReset(false);
-  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -194,15 +189,21 @@ export const OwnerCustomizeDrawer: React.FC<OwnerCustomizeDrawerProps> = ({
                 Featured Hero Product
               </label>
               <select
-                value={config.flagshipProductId}
+                value={products.length > 0 ? config.flagshipProductId : ''}
                 onChange={(e) => updateField('flagshipProductId', e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0D11] text-[#0B0D11] dark:text-white border border-slate-200 dark:border-slate-700 rounded-lg"
               >
-                {products.map((prod) => (
-                  <option key={prod.id} value={prod.id}>
-                    {prod.name} (${prod.price})
+                {products.length === 0 ? (
+                  <option value="" disabled>
+                    No products in catalog
                   </option>
-                ))}
+                ) : (
+                  products.map((prod) => (
+                    <option key={prod.id} value={prod.id}>
+                      {prod.name} (${prod.price})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -231,42 +232,18 @@ export const OwnerCustomizeDrawer: React.FC<OwnerCustomizeDrawerProps> = ({
         </div>
 
         {/* Reset Defaults Footer */}
-        <div className="p-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Restore Factory Defaults</span>
-            </button>
-          ) : (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 space-y-2.5">
-              <p className="text-xs text-red-700 dark:text-red-300">
-                Reset all products and storefront customizations to defaults?
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="flex-1 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0B0D11] border border-slate-200 dark:border-slate-700 rounded-md cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetAll();
-                    setConfirmReset(false);
-                  }}
-                  className="flex-1 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer"
-                >
-                  Confirm Reset
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="p-6 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onRequestReset();
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Restore Factory Defaults</span>
+          </button>
         </div>
       </div>
     </div>

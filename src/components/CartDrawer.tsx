@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { X, Minus, Plus, Trash2, CheckCircle2, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { CartItem, FinishId, OrderReceipt } from '../types/store';
 import { ProductIllustration } from './ProductIllustration';
@@ -6,6 +7,9 @@ import { ProductIllustration } from './ProductIllustration';
 interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
+  defaultName?: string;
+  defaultEmail?: string;
+  onOrderPlaced?: (receipt: OrderReceipt) => void;
   onClose: () => void;
   onUpdateQuantity: (productId: string, finishId: FinishId, delta: number) => void;
   onRemoveItem: (productId: string, finishId: FinishId) => void;
@@ -18,19 +22,55 @@ const STANDARD_SHIPPING = 12;
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   items,
+  defaultName = '',
+  defaultEmail = '',
+  onOrderPlaced,
   onClose,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
 }) => {
   const [step, setStep] = useState<'cart' | 'checkout' | 'receipt'>('cart');
-  const [customerName, setCustomerName] = useState('');
-  const [email, setEmail] = useState('');
+  const [customerName, setCustomerName] = useState(defaultName);
+  const [email, setEmail] = useState(defaultEmail);
   const [address, setAddress] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [errorMsg, setErrorMsg] = useState('');
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const wasOpenRef = useRef(false);
+
+  // Sync account defaults on sign-out/user-change and pre-fill empty fields only when opening
+  useEffect(() => {
+    if (!defaultName && !defaultEmail) {
+      setCustomerName('');
+      setEmail('');
+      setStep('cart');
+      setReceipt(null);
+    }
+  }, [defaultName, defaultEmail]);
+
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      setCustomerName((prev) => prev || defaultName);
+      setEmail((prev) => prev || defaultEmail);
+    } else if (!isOpen && wasOpenRef.current) {
+      setErrorMsg('');
+      if (step === 'receipt') {
+        setStep('cart');
+        setReceipt(null);
+      } else if (step === 'checkout' && items.length === 0) {
+        setStep('cart');
+      }
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, defaultName, defaultEmail, step, items.length]);
+
+  useEffect(() => {
+    if (items.length === 0 && step === 'checkout') {
+      setStep('cart');
+    }
+  }, [items.length, step]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -42,8 +82,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const qualifiesFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
   const shipping = qualifiesFreeShipping ? 0 : STANDARD_SHIPPING;
@@ -52,22 +90,31 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !email.trim() || !address.trim() || !postalCode.trim()) {
+    const trimmedName = customerName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedAddress = address.trim();
+    const trimmedPostal = postalCode.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedAddress || !trimmedPostal) {
       setErrorMsg('Please complete all required shipping fields.');
       return;
     }
-    if (!email.includes('@')) {
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
       setErrorMsg('Please enter a valid email address for order confirmation.');
+      return;
+    }
+    if (trimmedAddress.length < 3) {
+      setErrorMsg('Please enter a complete delivery street address.');
       return;
     }
 
     setErrorMsg('');
     const orderNumber = `VG-${Math.floor(1000 + Math.random() * 9000)}`;
-    setReceipt({
+    const nextReceipt: OrderReceipt = {
       orderNumber,
-      customerName: customerName.trim(),
-      email: email.trim(),
-      shippingAddress: `${address.trim()}, ${postalCode.trim()}`,
+      customerName: trimmedName,
+      email: trimmedEmail,
+      shippingAddress: `${trimmedAddress}, ${trimmedPostal}`,
       paymentMethod,
       items: [...items],
       subtotal,
@@ -78,7 +125,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         day: 'numeric',
         year: 'numeric',
       }),
-    });
+    };
+    setReceipt(nextReceipt);
+    onOrderPlaced?.(nextReceipt);
     onClearCart();
     setStep('receipt');
   };
@@ -88,21 +137,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setStep('cart');
       setReceipt(null);
     }
+    setErrorMsg('');
     onClose();
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#0B0D11]/50 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Shopping Bag"
-      onClick={handleCloseDrawer}
-    >
-      <div
-        className="w-full max-w-md bg-white dark:bg-[#14171F] h-full flex flex-col border-l border-slate-200 dark:border-slate-800 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex justify-end bg-[#0B0D11]/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Shopping Bag"
+          onClick={handleCloseDrawer}
+        >
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+            className="w-full max-w-md bg-white dark:bg-[#14171F] h-full flex flex-col border-l border-slate-200 dark:border-slate-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Drawer Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -197,7 +257,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       key={`${item.product.id}-${item.finish.id}`}
                       className="py-4 first:pt-0 flex gap-4"
                     >
-                      <div className="w-20 h-16 rounded-lg bg-[#F4F5F7] dark:bg-[#0B0D11] p-1.5 shrink-0 flex items-center justify-center">
+                      <div
+                        className={`w-16 h-20 rounded-lg ${
+                          item.product.customImageUrl
+                            ? 'bg-[#0B0D11] p-1'
+                            : 'bg-[#F4F5F7] dark:bg-[#0B0D11] p-1.5'
+                        } shrink-0 flex items-center justify-center`}
+                      >
                         {item.product.customImageUrl ? (
                           <img
                             src={item.product.customImageUrl}
@@ -507,7 +573,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </button>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

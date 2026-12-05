@@ -79,22 +79,23 @@ export const OwnerProductModal: React.FC<OwnerProductModalProps> = ({
       setDescription(editingProduct.description);
       setIllustrationKey(editingProduct.illustrationKey);
       setCustomImageUrl(editingProduct.customImageUrl ?? '');
-      setSelectedFinishIds(editingProduct.finishes.map((f) => f.id));
+      const finishIds = editingProduct.finishes.map((f) => f.id);
+      setSelectedFinishIds(finishIds.length > 0 ? finishIds : ['obsidian']);
       setSpecs(editingProduct.specs.length > 0 ? editingProduct.specs : [{ label: '', value: '' }]);
       setInStock(editingProduct.inStock);
     } else {
       setName('');
-      setCategory('Keyboards');
-      setPrice('179');
+      setCategory('Phones');
+      setPrice('499');
       setTag('New Release');
       setShortDesc('');
       setDescription('');
-      setIllustrationKey('keyboard-75');
+      setIllustrationKey('phone-flagship');
       setCustomImageUrl('');
-      setSelectedFinishIds(['obsidian', 'silver', 'teal']);
+      setSelectedFinishIds(['obsidian', 'teal', 'silver']);
       setSpecs([
-        { label: 'Material', value: 'Anodized Aluminum' },
-        { label: 'Connectivity', value: 'USB-C' },
+        { label: 'Display', value: '6.7" 144Hz AMOLED' },
+        { label: 'Battery', value: '6,000mAh' },
       ]);
       setInStock(true);
     }
@@ -127,9 +128,31 @@ export const OwnerProductModal: React.FC<OwnerProductModalProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomImageUrl(reader.result);
-      }
+      if (typeof reader.result !== 'string') return;
+      const dataUrl = reader.result;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 960;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setCustomImageUrl(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          setCustomImageUrl(canvas.toDataURL('image/webp', 0.86));
+        } catch {
+          setCustomImageUrl(dataUrl);
+        }
+      };
+      img.onerror = () => setCustomImageUrl(dataUrl);
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -156,14 +179,15 @@ export const OwnerProductModal: React.FC<OwnerProductModalProps> = ({
       .filter((s) => s.label.trim() && s.value.trim())
       .map((s) => ({ label: s.label.trim(), value: s.value.trim() }));
 
+    const slug =
+      name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || 'product';
+
     const product: Product = {
-      id:
-        editingProduct?.id ??
-        `${name
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`,
+      id: editingProduct?.id ?? `${slug}-${Date.now().toString(36)}`,
       name: name.trim(),
       category,
       price: Math.round(numericPrice),
@@ -301,7 +325,11 @@ export const OwnerProductModal: React.FC<OwnerProductModalProps> = ({
 
             {/* Visual Preview */}
             <div className="md:col-span-5 space-y-3">
-              <div className="aspect-[4/3] w-full rounded-xl bg-[#F4F5F7] dark:bg-[#0B0D11] border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-center overflow-hidden">
+              <div
+                className={`${
+                  customImageUrl ? 'aspect-[4/5] bg-[#0B0D11] p-2' : 'aspect-[4/3] bg-[#F4F5F7] dark:bg-[#0B0D11] p-4'
+                } w-full rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center overflow-hidden`}
+              >
                 {customImageUrl ? (
                   <img
                     src={customImageUrl}

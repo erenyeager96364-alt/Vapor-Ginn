@@ -91,3 +91,29 @@ export interface Announcement {
   pinned: boolean;
   active: boolean;
 }
+
+export type SupportSenderRole = 'customer' | 'bot' | 'owner';
+
+export type SupportThreadStatus = 'open' | 'waiting' | 'replied' | 'resolved';
+
+export interface SupportMessage {
+  id: string;
+  threadId: string;
+  senderRole: SupportSenderRole;
+  senderName: string;
+  text: string;
+  createdAtIso: string;
+}
+
+export interface SupportThread {
+  id: string;
+  customerUid: string;
+  customerName: string;
+  customerEmail: string;
+  status: SupportThreadStatus;
+  lastMessagePreview: string;
+  needsReply: boolean;
+  emailAlertSent: boolean;
+  updatedAtIso: string;
+  messages: SupportMessage[];
+}

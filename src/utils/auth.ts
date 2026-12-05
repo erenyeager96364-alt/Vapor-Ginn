@@ -1,6 +1,9 @@
 const OWNER_PASSWORD_HASH =
   '06ebf3758a58e5267ebdeef798d89e53f1498045d545fa347afca5a9fb182a26';
 
+const RESET_PASSWORD_HASH =
+  'fd48a6056236ad72fc798abe2c88783c1f813be1432adcdfae31c9c5a953cf3d';
+
 function sha256Fallback(ascii: string): string {
   const rightRotate = (value: number, amount: number) =>
     (value >>> amount) | (value << (32 - amount));
@@ -81,15 +84,23 @@ function sha256Fallback(ascii: string): string {
   return result;
 }
 
-export async function verifyOwnerPassword(input: string): Promise<boolean> {
-  if (!input) return false;
+async function sha256Hex(input: string): Promise<string> {
   if (typeof window !== 'undefined' && window.crypto?.subtle) {
     const encoded = new TextEncoder().encode(input);
     const digest = await window.crypto.subtle.digest('SHA-256', encoded);
-    const hex = Array.from(new Uint8Array(digest))
+    return Array.from(new Uint8Array(digest))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
-    return hex === OWNER_PASSWORD_HASH;
   }
-  return sha256Fallback(input) === OWNER_PASSWORD_HASH;
+  return sha256Fallback(input);
+}
+
+export async function verifyOwnerPassword(input: string): Promise<boolean> {
+  if (!input) return false;
+  return (await sha256Hex(input)) === OWNER_PASSWORD_HASH;
+}
+
+export async function verifyResetPassword(input: string): Promise<boolean> {
+  if (!input) return false;
+  return (await sha256Hex(input)) === RESET_PASSWORD_HASH;
 }

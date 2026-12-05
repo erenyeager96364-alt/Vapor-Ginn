@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'gurengezankyosanka@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role == 'customer'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'userId', 'customerName', 'email', 'shippingAddress',
+        'paymentMethod', 'status', 'subtotal', 'shipping', 'total', 'itemCount', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+        'orderNumber', 'userId', 'customerName', 'email', 'shippingAddress',
+        'paymentMethod', 'status', 'subtotal', 'shipping', 'total', 'itemCount', 'createdAt'
+      ])
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.shippingAddress is string && data.shippingAddress.size() >= 3 && data.shippingAddress.size() <= 300
+        && (data.paymentMethod == 'card' || data.paymentMethod == 'cod')
+        && (data.status == 'confirmed' || data.status == 'shipped' || data.status == 'delivered')
+        && data.subtotal is number && data.subtotal >= 0
+        && data.shipping is number && data.shipping >= 0
+        && data.total is number && data.total >= 0
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll(['id', 'name', 'category', 'price', 'shortDesc', 'description', 'inStock', 'published', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'category', 'price', 'shortDesc', 'description', 'tag', 'inStock', 'published', 'updatedAt'])
+        && data.id is string && data.id == productId && data.id.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category in ['Laptops', 'Phones', 'Keyboards', 'Mice', 'Audio', 'Displays', 'Accessories']
+        && data.price is number && data.price > 0 && data.price <= 100000
+        && data.shortDesc is string && data.shortDesc.size() >= 1 && data.shortDesc.size() <= 300
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
+        && (!('tag' in data) || (data.tag is string && data.tag.size() <= 40))
+        && data.inStock is bool
+        && data.published is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data, announcementId) {
+      return data.keys().hasAll(['id', 'title', 'message', 'label', 'date', 'pinned', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'message', 'label', 'date', 'pinned', 'active', 'updatedAt'])
+        && data.id is string && data.id == announcementId && data.id.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.pinned is bool
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportThread(data, threadId) {
+      return data.keys().hasAll([
+        'id', 'customerUid', 'customerName', 'customerEmail', 'status',
+        'lastMessagePreview', 'needsReply', 'emailAlertSent', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+        'id', 'customerUid', 'customerName', 'customerEmail', 'status',
+        'lastMessagePreview', 'needsReply', 'emailAlertSent', 'createdAt', 'updatedAt'
+      ])
+        && data.id is string && data.id == threadId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 200
+        && (data.status == 'open' || data.status == 'waiting' || data.status == 'replied' || data.status == 'resolved')
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() >= 1 && data.lastMessagePreview.size() <= 300
+        && data.needsReply is bool
+        && data.emailAlertSent is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportMessage(data, threadId, messageId) {
+      return data.keys().hasAll(['id', 'threadId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'threadId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.id is string && data.id == messageId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.threadId is string && data.threadId == threadId && data.threadId.size() >= 1 && data.threadId.size() <= 128
+        && (data.senderRole == 'customer' || data.senderRole == 'bot' || data.senderRole == 'owner')
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admin registry (read-only by admins; provisioned server-side)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Private customer profile documents (PII isolated to owner or verified admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Customer orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if (isSignedIn() && existing().userId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(orderId)
+        && isSignedIn()
+        && isValidOrder(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && existing().status != 'delivered'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Public catalog products (admin-managed)
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming(), productId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming(), productId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'price', 'shortDesc', 'description', 'tag', 'inStock', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Company announcements (admin-managed)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming(), announcementId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming(), announcementId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'message', 'label', 'date', 'pinned', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Customer support threads (isolated to owning customer or verified admin)
+    match /supportThreads/{threadId} {
+      allow get: if isValidId(threadId) && (isOwner(threadId) || isAdmin());
+      allow list: if (isSignedIn() && existing().customerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(threadId)
+        && isOwner(threadId)
+        && isValidSupportThread(incoming(), threadId)
+        && incoming().customerUid == request.auth.uid
+        && (incoming().status == 'open' || incoming().status == 'waiting')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(threadId)
+        && isValidSupportThread(incoming(), threadId)
+        && incoming().id == existing().id
+        && incoming().customerUid == existing().customerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(threadId)
+            && (incoming().status == 'open' || incoming().status == 'waiting')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'lastMessagePreview', 'needsReply', 'emailAlertSent', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(threadId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(threadId)
+          && isValidId(messageId)
+          && (isOwner(threadId) || isAdmin())
+          && exists(/databases/$(database)/documents/supportThreads/$(threadId));
+        allow list: if (isOwner(threadId) || isAdmin())
+          && exists(/databases/$(database)/documents/supportThreads/$(threadId));
+        allow create: if isValidId(threadId)
+          && isValidId(messageId)
+          && isSignedIn()
+          && isValidSupportMessage(incoming(), threadId, messageId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/supportThreads/$(threadId))
+          && (
+            (
+              isOwner(threadId)
+              && get(/databases/$(database)/documents/supportThreads/$(threadId)).data.customerUid == request.auth.uid
+              && (incoming().senderRole == 'customer' || incoming().senderRole == 'bot')
+            ) ||
+            (
+              isAdmin()
+              && (incoming().senderRole == 'owner' || incoming().senderRole == 'bot')
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(threadId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // Connection health-check document
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

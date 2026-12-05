@@ -2,13 +2,13 @@ import { AccentPresetId, StoreConfig } from '../types/store';
 
 export const DEFAULT_STORE_CONFIG: StoreConfig = {
   brandName: 'Vapor Ginn',
-  heroEyebrow: 'Vapor Ginn Hardware Studio',
-  heroHeadline: 'Precision instruments for work and competitive play.',
+  heroEyebrow: 'Vapor Ginn Mobile Hardware',
+  heroHeadline: 'Small body. No limits. Built to level up.',
   heroSubtitle:
-    'CNC-machined aluminum keyboards, ultralight magnesium mice, and reference desktop audio crafted without visual clutter.',
+    'Discover the VG-K90 Cyber Edition, VG-C90, and VG-A90—engineered with high-refresh displays, active and vapor chamber cooling, side charging ports, and bypass power.',
   accentPreset: 'teal',
-  themeMode: 'light',
-  flagshipProductId: 'vg-75-he',
+  themeMode: 'dark',
+  flagshipProductId: 'vg-k90',
   showGuaranteeStrip: true,
   supportEmail: 'support@vaporginn.com',
 };
