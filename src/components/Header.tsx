@@ -16,6 +16,7 @@ interface HeaderProps {
   onOpenAccount: () => void;
   onOpenSupport: () => void;
   onOpenOwnerMessages: () => void;
+  onOpenWebsite?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,6 +30,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAccount,
   onOpenSupport,
   onOpenOwnerMessages,
+  onOpenWebsite,
 }) => {
   const accent = ACCENT_PRESETS[accentPreset];
 
@@ -78,6 +80,15 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Warranty
           </a>
+          {onOpenWebsite && (
+            <button
+              type="button"
+              onClick={onOpenWebsite}
+              className="hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Website
+            </button>
+          )}
         </nav>
 
         {/* Zone 3: Support / Customer Messages, Account & Bag actions */}

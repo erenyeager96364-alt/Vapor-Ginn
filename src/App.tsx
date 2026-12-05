@@ -64,6 +64,7 @@ import { CustomerSupportDrawer } from './components/CustomerSupportDrawer';
 import { OwnerMessagesModal } from './components/OwnerMessagesModal';
 import { AmbientVideoLayer } from './components/AmbientVideoLayer';
 import { LogoIntroSplash } from './components/LogoIntroSplash';
+import { BrandWebsite } from './components/BrandWebsite';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const PRODUCTS_STORAGE_KEY = 'vg_store_products_v2';
@@ -149,6 +150,13 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const isOnline = useOnlineStatus();
   const [offlineNoticeDismissed, setOfflineNoticeDismissed] = useState(false);
+  const [experienceView, setExperienceView] = useState<'website' | 'store'>(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#store') {
+      return 'store';
+    }
+    return 'website';
+  });
+  const [pendingInspectProduct, setPendingInspectProduct] = useState<Product | null>(null);
   const [showLogoIntroSplash, setShowLogoIntroSplash] = useState(false);
   const hasHandledInitialAuthRef = useRef(false);
   const isOwnerModeRef = useRef(isOwnerMode);
@@ -156,6 +164,27 @@ export default function App() {
   useEffect(() => {
     isOwnerModeRef.current = isOwnerMode;
   }, [isOwnerMode]);
+
+  // Apply queued product modal from BrandWebsite once inside the Store App
+  useEffect(() => {
+    if (
+      experienceView === 'store' &&
+      pendingInspectProduct &&
+      (currentUser || isOwnerMode) &&
+      !onboardingStep &&
+      !showLogoIntroSplash
+    ) {
+      setActiveProduct(pendingInspectProduct);
+      setPendingInspectProduct(null);
+    }
+  }, [
+    experienceView,
+    pendingInspectProduct,
+    currentUser,
+    isOwnerMode,
+    onboardingStep,
+    showLogoIntroSplash,
+  ]);
 
   // Reset signed-in offline modal dismissal when connectivity returns
   useEffect(() => {
@@ -520,6 +549,51 @@ export default function App() {
     });
   };
 
+  const handleOpenStoreApp = (preselectProduct?: Product) => {
+    if (preselectProduct) {
+      setPendingInspectProduct(preselectProduct);
+    }
+    setExperienceView('store');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#store');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (currentUser || isOwnerMode) {
+      setShowLogoIntroSplash(true);
+    }
+  };
+
+  const handleOpenWebsite = () => {
+    setIsCartOpen(false);
+    setIsAccountModalOpen(false);
+    setIsSupportOpen(false);
+    setIsOwnerMessagesOpen(false);
+    setIsAuthModalOpen(false);
+    setActiveProduct(null);
+    setExperienceView('website');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  };
+
+  if (experienceView === 'website') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <BrandWebsite
+          config={storeConfig}
+          products={products}
+          announcements={announcements}
+          onOpenStoreApp={handleOpenStoreApp}
+        />
+      </MotionConfig>
+    );
+  }
+
   if (!authReady) {
     return (
       <MotionConfig reducedMotion="user">
@@ -549,6 +623,7 @@ export default function App() {
             isOpen={!isAuthModalOpen}
             brandName={storeConfig.brandName}
             onOpenOwnerAuth={() => setIsAuthModalOpen(true)}
+            onBackToWebsite={handleOpenWebsite}
             onAuthenticated={(label) => {
               setOnboardingUserLabel(label);
               setOnboardingStep('welcome');
@@ -681,6 +756,7 @@ export default function App() {
           onOpenAccount={() => setIsAccountModalOpen(true)}
           onOpenSupport={() => setIsSupportOpen(true)}
           onOpenOwnerMessages={() => setIsOwnerMessagesOpen(true)}
+          onOpenWebsite={handleOpenWebsite}
         />
 
         {/* Slim Owner Mode Action Bar */}
@@ -1111,6 +1187,13 @@ export default function App() {
             <p className="text-xs text-slate-500 dark:text-slate-400">
               © 2026 {storeConfig.brandName}
             </p>
+            <button
+              type="button"
+              onClick={handleOpenWebsite}
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors cursor-pointer"
+            >
+              Brand Website
+            </button>
             <PWAInstallButton />
             {!isOwnerMode && (
               <button

@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
-import { Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Lock, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
   auth,
@@ -19,6 +19,7 @@ interface WelcomeAuthGateProps {
   brandName: string;
   onOpenOwnerAuth: () => void;
   onAuthenticated: (label: string) => void;
+  onBackToWebsite?: () => void;
 }
 
 export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
@@ -26,6 +27,7 @@ export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
   brandName,
   onOpenOwnerAuth,
   onAuthenticated,
+  onBackToWebsite,
 }) => {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [fullName, setFullName] = useState('');
@@ -203,6 +205,19 @@ export const WelcomeAuthGate: React.FC<WelcomeAuthGateProps> = ({
 
         {/* Form Column */}
         <div className="lg:col-span-7 p-6 sm:p-8">
+          {onBackToWebsite && (
+            <div className="mb-4 flex justify-start">
+              <button
+                type="button"
+                onClick={onBackToWebsite}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B0D11] dark:hover:text-[#2CF6DC] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back to Website</span>
+              </button>
+            </div>
+          )}
+
           {/* Brand Identity */}
           <div className="flex flex-col items-center text-center">
             <img
